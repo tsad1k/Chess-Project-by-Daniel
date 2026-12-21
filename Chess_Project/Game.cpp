@@ -12,14 +12,14 @@ std::string Game::getBoardMessage() const
 	return _board.toString() + (_turn == Color::WHITE ? '0' : '1');
 }
 
-bool Game::parseSquare(char file, char rank, Position& out)
+bool Game::parseSquare(char letter, char rank, Position& out)
 {
-	file = (char)std::tolower((unsigned char)file);
-	if (file < 'a' || file > 'h' || rank < '1' || rank > '8')
+	letter = (char)std::tolower((unsigned char)letter);
+	if (letter < 'a' || letter > 'h' || rank < '1' || rank > '8')
 	{
 		return false;
 	}
-	out.col = file - 'a';
+	out.col = letter - 'a';
 	out.row = 8 - (rank - '0');
 	return true;
 }

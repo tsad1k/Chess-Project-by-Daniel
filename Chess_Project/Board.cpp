@@ -68,7 +68,7 @@ bool Board::findKing(Color color, Position& out) const
 			const Piece* p = _grid[r][c].get();
 			if (p && p->getColor() == color && std::tolower((unsigned char)p->toChar()) == 'k')
 			{
-				out = { r, c };
+				out = {r, c};
 				return true;
 			}
 		}
@@ -88,7 +88,7 @@ bool Board::isInCheck(Color color) const
 		for (int c = 0; c < 8; c++)
 		{
 			const Piece* p = _grid[r][c].get();
-			if (p && p->getColor() != color && p->canMove(*this, { r, c }, king))
+			if (p && p->getColor() != color && p->canMove(*this, {r, c}, king))
 			{
 				return true;
 			}
@@ -116,18 +116,18 @@ bool Board::wouldLeaveInCheck(const Position& from, const Position& to, Color co
 
 bool Board::hasLegalMove(Color color)
 {
-	for (int fr = 0; fr < 8; fr++)
-		for (int fc = 0; fc < 8; fc++)
+	for (int i = 0; i < 8; i++)
+		for (int j = 0; j < 8; j++)
 		{
-			const Piece* p = _grid[fr][fc].get();
+			const Piece* p = _grid[i][j].get();
 			if (!p || p->getColor() != color)
 			{
 				continue;
 			}
-			for (int tr = 0; tr < 8; tr++)
+			for (int k = 0; k < 8; k++)
 				for (int tc = 0; tc < 8; tc++)
 				{
-					Position from = { fr, fc }, to = { tr, tc };
+					Position from = { i, k }, to = { k, tc };
 					if (p->canMove(*this, from, to) && !wouldLeaveInCheck(from, to, color))
 					{
 						return true;
