@@ -1,30 +1,36 @@
-/*
-This file servers as an example of how to use Pipe.h file.
-It is recommended to use the following code in your project, 
-in order to read and write information from and to the Backend
-*/
-
+#include "stdafx.h"
 #include "Pipe.h"
+#include "Game.h"
 #include <iostream>
 #include <thread>
-#include <stdlib.h>
-#include <string.h>
-#include <thread>
 #include <chrono>
+#include <cstring>
 
 using std::cout;
 using std::endl;
 using std::string;
 
-
-void main()
+static const char* codeDescription(char code)
 {
-	srand(time_t(NULL));
+	switch (code)
+	{
+	case '0': return "OK (valid move)";
+	case '1': return "OK (check)";
+	case '2': return "ERR: no piece at source";
+	case '3': return "ERR: piece belongs to opponent / wrong turn";
+	case '4': return "ERR: destination occupied by own piece";
+	case '5': return "ERR: illegal piece move";
+	case '6': return "ERR: invalid format / same square";
+	case '7': return "ERR: move leaves king in check";
+	case '8': return "OK (checkmate / game over)";
+	default:  return "ERR: unknown code";
+	}
+}
 
-	
+int main()
+{
 	Pipe p;
 	bool isConnect = p.connect();
-	
 	string ans;
 	while (!isConnect)
 	{
@@ -38,46 +44,33 @@ void main()
 			std::this_thread::sleep_for(std::chrono::milliseconds(5000));
 			isConnect = p.connect();
 		}
-		else 
+		else
 		{
 			p.close();
-			return;
+			return 0;
 		}
 	}
-	
 
+	Game game;
+	string initStr = game.getInitString();
 	char msgToGraphics[1024];
-	// msgToGraphics should contain the board string accord the protocol
-	// YOUR CODE
-
-	strcpy_s(msgToGraphics, "rnbqkbnrpppppppp################################PPPPPPPPRNBQKBNR0"); // just example...
-	
-	p.sendMessageToGraphics(msgToGraphics);   // send the board string
-
-	// get message from graphics
+	strcpy_s(msgToGraphics, sizeof(msgToGraphics), initStr.c_str());
+	p.sendMessageToGraphics(msgToGraphics);
 	string msgFromGraphics = p.getMessageFromGraphics();
-
 	while (msgFromGraphics != "quit")
 	{
-		// should handle the string the sent from graphics
-		// according the protocol. Ex: e2e4           (move e2 to e4)
-		
-		// YOUR CODE
-		strcpy_s(msgToGraphics, "YOUR CODE"); // msgToGraphics should contain the result of the operation
-
-		/******* JUST FOR EREZ DEBUGGING ******/
-		int r = rand() % 10; // just for debugging......
-		msgToGraphics[0] = (char)(1 + '0');
-		msgToGraphics[1] = 0;
-		/******* JUST FOR EREZ DEBUGGING ******/
-
-
-		// return result to graphics		
-		p.sendMessageToGraphics(msgToGraphics);   
-
-		// get message from graphics
+		char code = game.processMove(msgFromGraphics);
+		msgToGraphics[0] = code;
+		msgToGraphics[1] = '\0';
+		cout << "[Move " << msgFromGraphics << "] -> code '" << code
+			<< "' (" << codeDescription(code) << ")" << endl;
+		p.sendMessageToGraphics(msgToGraphics);
+		if (game.isGameOver())
+		{
+			break;
+		}
 		msgFromGraphics = p.getMessageFromGraphics();
 	}
-
 	p.close();
+	return 0;
 }

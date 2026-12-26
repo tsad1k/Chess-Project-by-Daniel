@@ -1,74 +1,111 @@
 #include "Board.h"
 #include "Pieces.h"
+#include <iostream>
 
-#include <cctype>
-
-Board::Board() {}
-
-std::unique_ptr<Piece> Board::createPiece(char c)
+Board::Board()
 {
-	Color color = std::isupper((unsigned char)c) ? Color::WHITE : Color::BLACK;
-	switch (std::tolower((unsigned char)c))
+	for (int r = 0; r < 8; ++r)
 	{
-	case 'k': return std::unique_ptr<Piece>(new King(color));
-	case 'r': return std::unique_ptr<Piece>(new Rook(color));
-	default:  return nullptr; 
-	}
-}
-
-void Board::loadFromString(const std::string& boardStr)
-{
-	for (int i = 0; i < 64 && i < (int)boardStr.size(); i++)
-	{
-		_grid[i / 8][i % 8] = createPiece(boardStr[i]);
-	}
-}
-
-std::string Board::toString() const
-{
-	std::string s;
-	for (int r = 0; r < 8; r++)
-	{
-		for (int c = 0; c < 8; c++)
+		for (int c = 0; c < 8; ++c)
 		{
-			s += _grid[r][c] ? _grid[r][c]->toChar() : '#';
+			m_board[r][c] = nullptr;
 		}
 	}
-	return s;
+	initStartingPosition();
 }
 
-const Piece* Board::getPiece(const Position& pos) const
+Board::~Board()
 {
-	return _grid[pos.row][pos.col].get();
+	clearBoard();
 }
 
-bool Board::isPathClear(const Position& from, const Position& to) const
+void Board::clearBoard()
 {
-	int stepR = (to.row > from.row) - (to.row < from.row);
-	int stepC = (to.col > from.col) - (to.col < from.col);
-	Position p = { from.row + stepR, from.col + stepC };
-	while (p != to)
+	for (int r = 0; r < 8; ++r)
 	{
-		if (_grid[p.row][p.col])
+		for (int c = 0; c < 8; ++c)
+		{
+			m_board[r][c] = nullptr;
+		}
+	}
+}
+
+void Board::initStartingPosition()
+{
+/* BLACK */
+	m_board[0][0] = new Rook(Color::BLACK);
+	m_board[0][1] = new Knight(Color::BLACK);
+	m_board[0][2] = new Bishop(Color::BLACK);
+	m_board[0][3] = new Queen(Color::BLACK);
+	m_board[0][4] = new King(Color::BLACK);
+	m_board[0][5] = new Bishop(Color::BLACK);
+	m_board[0][6] = new Knight(Color::BLACK);
+	m_board[0][7] = new Rook(Color::BLACK);
+	for (int c = 0; c < 8; ++c)
+	{
+		m_board[1][c] = new Pawn(Color::BLACK);
+	}
+
+/* WHITE */
+	m_board[7][0] = new Rook(Color::WHITE);
+	m_board[7][1] = new Knight(Color::WHITE);
+	m_board[7][2] = new Bishop(Color::WHITE);
+	m_board[7][3] = new Queen(Color::WHITE);
+	m_board[7][4] = new King(Color::WHITE);
+	m_board[7][5] = new Bishop(Color::WHITE);
+	m_board[7][6] = new Knight(Color::WHITE);
+	m_board[7][7] = new Rook(Color::WHITE);
+	for (int c = 0; c < 8; ++c)
+	{
+		m_board[6][c] = new Pawn(Color::WHITE);
+	}
+}
+
+Piece* Board::getPiece(int row, int col) const
+{
+	if (row < 0 || row >= 8 || col < 0 || col >= 8)
+		return nullptr;
+	return m_board[row][col];
+}
+
+void Board::setPiece(int row, int col, Piece* piece)
+{
+	if (row < 0 || row >= 8 || col < 0 || col >= 8)
+	{
+		return;
+	}
+	m_board[row][col] = piece;
+}
+
+bool Board::isPathClear(int fromRow, int fromCol, int toRow, int toCol) const
+{
+	int stepR = (toRow > fromRow) ? 1 : (toRow < fromRow ? -1 : 0);
+	int stepC = (toCol > fromCol) ? 1 : (toCol < fromCol ? -1 : 0);
+	int r = fromRow + stepR;
+	int c = fromCol + stepC;
+	while (r != toRow || c != toCol)
+	{
+		if (m_board[r][c] != nullptr)
 		{
 			return false;
 		}
-		p.row += stepR;
-		p.col += stepC;
+		r += stepR;
+		c += stepC;
 	}
 	return true;
 }
 
-bool Board::findKing(Color color, Position& out) const
+bool Board::findKing(Color color, int& row, int& col) const
 {
-	for (int r = 0; r < 8; r++)
+	char target = (color == Color::WHITE) ? 'K' : 'k';
+	for (int r = 0; r < 8; ++r)
 	{
-		for (int c = 0; c < 8; c++)
+		for (int c = 0; c < 8; ++c)
 		{
-			const Piece* p = _grid[r][c].get();
-			if (p && p->getColor() == color && std::tolower((unsigned char)p->toChar()) == 'k')
+			if (m_board[r][c] != nullptr && m_board[r][c]->getSymbol() == target)
 			{
-				out = {r, c};
+				row = r;
+				col = c;
 				return true;
 			}
 		}
@@ -78,61 +115,99 @@ bool Board::findKing(Color color, Position& out) const
 
 bool Board::isInCheck(Color color) const
 {
-	Position king;
-	if (!findKing(color, king))
+	int kingRow = -1;
+	int kingCol = -1;
+	if (!findKing(color, kingRow, kingCol))
 	{
 		return false;
 	}
-	for (int r = 0; r < 8; r++)
+	Color enemy = (color == Color::WHITE) ? Color::BLACK : Color::WHITE;
+	for (int r = 0; r < 8; ++r)
 	{
-		for (int c = 0; c < 8; c++)
+		for (int c = 0; c < 8; ++c)
 		{
-			const Piece* p = _grid[r][c].get();
-			if (p && p->getColor() != color && p->canMove(*this, {r, c}, king))
+			Piece* p = m_board[r][c];
+			if (p != nullptr && p->getColor() == enemy)
 			{
-				return true;
+				if (p->isValidMove(r, c, kingRow, kingCol, *this))
+				{
+					return true;
+				}
 			}
 		}
 	}
 	return false;
 }
 
-void Board::movePiece(const Position& from, const Position& to)
+bool Board::hasAnyLegalMove(Color color)
 {
-	_grid[to.row][to.col] = std::move(_grid[from.row][from.col]);
-}
-
-bool Board::wouldLeaveInCheck(const Position& from, const Position& to, Color color)
-{
-	std::unique_ptr<Piece> captured = std::move(_grid[to.row][to.col]);
-	_grid[to.row][to.col] = std::move(_grid[from.row][from.col]);
-
-	bool inCheck = isInCheck(color);
-
-	_grid[from.row][from.col] = std::move(_grid[to.row][to.col]);
-	_grid[to.row][to.col] = std::move(captured);
-	return inCheck;
-}
-
-bool Board::hasLegalMove(Color color)
-{
-	for (int i = 0; i < 8; i++)
-		for (int j = 0; j < 8; j++)
+	for (int fr = 0; fr < 8; ++fr)
+	{
+		for (int fc = 0; fc < 8; ++fc)
 		{
-			const Piece* p = _grid[i][j].get();
-			if (!p || p->getColor() != color)
+			Piece* p = m_board[fr][fc];
+			if (p == nullptr || p->getColor() != color)
 			{
 				continue;
 			}
-			for (int k = 0; k < 8; k++)
-				for (int tc = 0; tc < 8; tc++)
+			for (int tr = 0; tr < 8; ++tr)
+			{
+				for (int tc = 0; tc < 8; ++tc)
 				{
-					Position from = { i, k }, to = { k, tc };
-					if (p->canMove(*this, from, to) && !wouldLeaveInCheck(from, to, color))
+					if (fr == tr && fc == tc)
+					{
+						continue;
+					}
+					Piece* dst = m_board[tr][tc];
+					if (dst != nullptr && dst->getColor() == color)
+					{
+						continue;
+					}
+					if (!p->isValidMove(fr, fc, tr, tc, *this))
+					{
+						continue;
+					}
+					m_board[tr][tc] = p;
+					m_board[fr][fc] = nullptr;
+					bool stillInCheck = isInCheck(color);
+					m_board[fr][fc] = p;
+					m_board[tr][tc] = dst;
+					if (!stillInCheck)
 					{
 						return true;
 					}
 				}
+			}
 		}
+	}
 	return false;
 }
+
+std::string Board::toProtocolString(Color currentTurn) const
+{
+	std::string out(65, '#');
+	int idx = 0;
+	for (int r = 0; r < 8; ++r)
+	{
+		for (int c = 0; c < 8; ++c)
+		{
+			out[idx++] = (m_board[r][c] != nullptr) ? m_board[r][c]->getSymbol() : '#';
+		}
+	}
+	out[idx] = (currentTurn == Color::WHITE) ? '0' : '1';
+	return out;
+}
+
+void Board::printConsole() const
+{
+	for (int r = 0; r < 8; ++r)
+	{
+		for (int c = 0; c < 8; ++c)
+		{
+			std::cout << (m_board[r][c] != nullptr ? m_board[r][c]->getSymbol() : '#') << ' ';
+		}
+		std::cout << '\n';
+	}
+}
+
+

@@ -1,20 +1,44 @@
 #pragma once
 #include "Piece.h"
 
-class King : public Piece
-{
-public:
-	explicit King(Color c) : Piece(c) {}
-protected:
-	char getSymbol() const override { return 'k'; }
-	bool isValidPattern(const Board& board, const Position& from, const Position& to) const override;
-};
-
 class Rook : public Piece
 {
 public:
-	explicit Rook(Color c) : Piece(c) {}
-protected:
-	char getSymbol() const override { return 'r'; }
-	bool isValidPattern(const Board& board, const Position& from, const Position& to) const override;
+    Rook(Color color);
+    bool isValidMove(int fromRow, int fromCol, int toRow, int toCol, const Board& board) const override;
+};
+
+class Bishop : public Piece
+{
+public:
+    Bishop(Color color);
+    bool isValidMove(int fromRow, int fromCol, int toRow, int toCol, const Board& board) const override;
+};
+
+class Queen : public Piece
+{
+public:
+    Queen(Color color);
+    bool isValidMove(int fromRow, int fromCol, int toRow, int toCol, const Board& board) const override;
+};
+
+class Knight : public Piece
+{
+public:
+    Knight(Color color);
+    bool isValidMove(int fromRow, int fromCol, int toRow, int toCol, const Board& board) const override;
+};
+
+class King : public Piece
+{
+public:
+    King(Color color);
+    bool isValidMove(int fromRow, int fromCol, int toRow, int toCol, const Board& board) const override;
+};
+
+class Pawn : public Piece
+{
+public:
+    Pawn(Color color);
+    bool isValidMove(int fromRow, int fromCol, int toRow, int toCol, const Board& board) const override;
 };

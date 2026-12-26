@@ -128,7 +128,6 @@
     <ClInclude Include="Piece.h" />
     <ClInclude Include="Pieces.h" />
     <ClInclude Include="Pipe.h" />
-    <ClInclude Include="Position.h" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="targetver.h" />
   </ItemGroup>

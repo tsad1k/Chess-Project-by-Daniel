@@ -1,23 +1,15 @@
 #include "Piece.h"
-#include "Board.h"
-#include <cctype>
 
-char Piece::toChar() const
+Piece::Piece(Color color, char symbol) : m_color(color), m_symbol(symbol)
 {
-	char c = getSymbol();
-	return _color == Color::WHITE ? (char)std::toupper(c) : c;
 }
 
-bool Piece::canMove(const Board& board, const Position& from, const Position& to) const
+Color Piece::getColor() const
 {
-	if (from == to)
-	{
-		return false;
-	}
-	const Piece* dest = board.getPiece(to);
-	if (dest != nullptr && dest->getColor() == _color)
-	{
-		return false;
-	}
-	return isValidPattern(board, from, to);
+    return m_color;
+}
+
+char Piece::getSymbol() const
+{
+    return m_symbol;
 }

@@ -1,27 +1,23 @@
 #pragma once
-#include "Position.h"
 
 class Board;
 
-enum class Color {WHITE, BLACK};
+enum class Color {
+    WHITE,
+    BLACK
+};
 
-class Piece
-{
-public:
-	Piece(Color color)
-	{
-		_color = color;
-	}
-	virtual ~Piece()
-	{
-	}
-	Color getColor() const { return _color; }
-	char toChar() const;
-	bool canMove(const Board& board, const Position& from, const Position& to) const;
-
+class Piece {
 protected:
-	virtual char getSymbol() const = 0;
-	virtual bool isValidPattern(const Board& board, const Position& from, const Position& to) const = 0;
+    Color m_color;
+    char m_symbol; // 'R','N','B','Q','K','P'
 
-	Color _color;
+public:
+    Piece(Color color, char symbol);
+    virtual ~Piece() = default;
+
+    Color getColor() const;
+    char getSymbol() const;
+
+    virtual bool isValidMove(int fromRow, int fromCol, int toRow, int toCol, const Board& board) const = 0;
 };

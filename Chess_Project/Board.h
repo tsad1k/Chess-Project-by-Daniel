@@ -1,22 +1,27 @@
 #pragma once
-#include <memory>
 #include <string>
-#include "Piece.h"
 
-class Board
-{
-public:
-	Board();
-	void loadFromString(const std::string& boardStr);
-	std::string toString() const;
-	const Piece* getPiece(const Position& pos) const;
-	bool isPathClear(const Position& from, const Position& to) const;
-	bool isInCheck(Color color) const;
-	bool wouldLeaveInCheck(const Position& from, const Position& to, Color color);
-	bool hasLegalMove(Color color);
-	void movePiece(const Position& from, const Position& to);
+class Piece;
+enum class Color;
+
+class Board {
 private:
-	std::unique_ptr<Piece> _grid[8][8];
-	bool findKing(Color color, Position& out) const;
-	static std::unique_ptr<Piece> createPiece(char c);
+    Piece* m_board[8][8];
+
+    void clearBoard();
+    void initStartingPosition();
+    bool findKing(Color color, int& row, int& col) const;
+
+public:
+    Board();
+    ~Board();
+
+    Piece* getPiece(int row, int col) const;
+    void setPiece(int row, int col, Piece* piece);
+    bool isPathClear(int fromRow, int fromCol, int toRow, int toCol) const;
+
+    bool isInCheck(Color color) const;
+    bool hasAnyLegalMove(Color color);
+    std::string toProtocolString(Color currentTurn) const;
+    void printConsole() const;
 };

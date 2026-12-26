@@ -1,70 +1,99 @@
 #include "Game.h"
-#include <cctype>
+#include "Piece.h"
 
-Game::Game(const std::string& boardStr)
+Game::Game() : m_turn(Color::WHITE), m_gameOver(false)
 {
-	_board.loadFromString(boardStr);
-	_turn = (boardStr.size() > 64 && boardStr[64] == '0') ? Color::WHITE : Color::BLACK;
 }
 
-std::string Game::getBoardMessage() const
+std::string Game::getInitString() const
 {
-	return _board.toString() + (_turn == Color::WHITE ? '0' : '1');
+    return m_board.toProtocolString(m_turn);
 }
 
-bool Game::parseSquare(char letter, char rank, Position& out)
+bool Game::parseMove(const std::string& moveStr, int& fromRow, int& fromCol, int& toRow, int& toCol) const
 {
-	letter = (char)std::tolower((unsigned char)letter);
-	if (letter < 'a' || letter > 'h' || rank < '1' || rank > '8')
-	{
-		return false;
-	}
-	out.col = letter - 'a';
-	out.row = 8 - (rank - '0');
-	return true;
+    if (moveStr.size() < 4)
+    {
+        return false;
+    }
+    char fCol = moveStr[0];
+    char fRow = moveStr[1];
+    char tCol = moveStr[2];
+    char tRow = moveStr[3];
+    if (fCol < 'a' || fCol > 'h' || tCol < 'a' || tCol > 'h')
+    {
+        return false;
+    }
+    if (fRow < '1' || fRow > '8' || tRow < '1' || tRow > '8')
+    {
+        return false;
+    }
+    fromCol = fCol - 'a';
+    toCol = tCol - 'a';
+    fromRow = '8' - fRow;
+    toRow = '8' - tRow;
+    return true;
 }
 
-int Game::processMove(const std::string& move)
+char Game::processMove(const std::string& moveStr)
 {
-	Position from, to;
-	if (move.size() != 4 || !parseSquare(move[0], move[1], from) || !parseSquare(move[2], move[3], to))
-	{
-		return INVALID_INDEXES;
-	}
-	if (from == to)
-	{
-		return SAME_SQUARE;
-	}
+    if (m_gameOver)
+    {
+        return '8';
+    }
+    int fr = 0, fc = 0, tr = 0, tc = 0;
+    if (!parseMove(moveStr, fr, fc, tr, tc))
+    {
+        return '6';
+    }
+    Piece* piece = m_board.getPiece(fr, fc);
+    if (piece == nullptr)
+    {
+        return '2';
+    }
+    if (piece->getColor() != m_turn)
+    {
+        return '3';
+    }
+    if (fr == tr && fc == tc)
+    {
+        return '6';
+    }
+    Piece* target = m_board.getPiece(tr, tc);
+    if (target != nullptr && target->getColor() == m_turn)
+    {
+        return '4';
+    }
 
-	const Piece* piece = _board.getPiece(from);
-	if (piece == nullptr || piece->getColor() != _turn)
-	{
-		return NO_PIECE_AT_SOURCE;
-	}
+    if (!piece->isValidMove(fr, fc, tr, tc, m_board))
+    {
+        return '5';
+    }
+    m_board.setPiece(tr, tc, piece);
+    m_board.setPiece(fr, fc, nullptr);
+    if (m_board.isInCheck(m_turn))
+    {
+        m_board.setPiece(fr, fc, piece);
+        m_board.setPiece(tr, tc, target);
+        return '7';
+    }
+    delete target;
+    Color nextTurn = (m_turn == Color::WHITE) ? Color::BLACK : Color::WHITE;
+    bool enemyInCheck = m_board.isInCheck(nextTurn);
+    bool enemyHasMove = m_board.hasAnyLegalMove(nextTurn);
+    m_turn = nextTurn;
+    if (!enemyHasMove && enemyInCheck)
+    {
+        m_gameOver = true;
+        return '8';
+    }
+    if (enemyInCheck){
+        return '1';
+    }
+    return '0';
+}
 
-	const Piece* dest = _board.getPiece(to);
-	if (dest != nullptr && dest->getColor() == _turn)
-	{
-		return OWN_PIECE_AT_DEST;
-	}
-
-	if (!piece->canMove(_board, from, to))
-	{
-		return ILLEGAL_PIECE_MOVE;
-	}
-
-	if (_board.wouldLeaveInCheck(from, to, _turn))
-	{
-		return MOVE_CAUSES_SELF_CHECK;
-	}
-
-	_board.movePiece(from, to);
-	Color opponent = (_turn == Color::WHITE) ? Color::BLACK : Color::WHITE;
-	_turn = opponent;
-
-	if (_board.isInCheck(opponent))
-	{
-		return _board.hasLegalMove(opponent) ? VALID_MOVE_CHECK : VALID_MOVE_CHECKMATE;
-	}
-	return VALID_MOVE;
+bool Game::isGameOver() const
+{
+    return m_gameOver;
 }
