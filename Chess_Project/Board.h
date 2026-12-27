@@ -4,10 +4,10 @@
 class Piece;
 enum class Color;
 
-class Board {
+class Board
+{
 private:
     Piece* m_board[8][8];
-
     void clearBoard();
     void initStartingPosition();
     bool findKing(Color color, int& row, int& col) const;
